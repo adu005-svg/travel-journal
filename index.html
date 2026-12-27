@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>行程集錦 — 旅遊回憶 &amp; 攻略</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="需要密碼才能瀏覽。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="行程集錦 — 旅遊回憶 &amp; 攻略">
+<meta property="og:description" content="需要密碼才能瀏覽。">
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34"><rect x="2" y="7" width="30" height="5.5" rx="2.75" fill="%230e7c5a"/><rect x="2" y="14.5" width="30" height="5.5" rx="2.75" fill="%23c8344a"/><rect x="2" y="22" width="19" height="5.5" rx="2.75" fill="%2316191d"/></svg>'>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="topbar"><div class="wrap"><div class="topbar-in">
+  <a class="brand" href="#/">
+    <span class="brand-mark"><i></i><i></i><i></i></span>
+    <span><span class="brand-name">行程集錦</span><span class="brand-sub">TRAVEL JOURNAL</span></span>
+  </a>
+  <div class="barbtns no-print" id="barbtns"></div>
+</div></div></div>
+
+<main id="app"></main>
+<div class="footer" id="foot"></div>
+
+<div class="travel" id="travel" role="dialog" aria-modal="true" aria-label="手機旅行模式">
+  <div class="tv-head"><div class="tv-head-in">
+    <div class="tv-title">
+      <div><b id="tvTitle">旅行模式</b><div class="tv-now" id="tvNow"></div></div>
+      <button class="btn" id="tvClose">✕ 關閉</button>
+    </div>
+    <div class="tv-tabs" id="tvTabs"></div>
+  </div></div>
+  <div class="tv-body"><div class="tv-in" id="tvBody"></div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js"></script>
+<script src="data/trips.enc.js"></script>
+<script src="assets/unlock.js"></script>
+</body>
+</html>
