@@ -233,8 +233,8 @@ var T=null,startOverride=null,tvDay=1,dMap=null,markers=[];
 function startVal(){return startOverride||T.start;}
 function dateOf(n){return addD(parseD(startVal()),n-1);}
 function todayDayNo(){var d=Math.round((todayUTC()-parseD(startVal()))/864e5)+1;return (d>=1&&d<=T.days.length)?d:0;}
-function sec(no,title,body){
-  return '<section class="section"><div class="sec-head"><span class="sec-no mono">'+String(no).padStart(2,"0")+'</span>'+
+function sec(no,title,body,id){
+  return '<section class="section"'+(id?' id="'+id+'"':'')+'><div class="sec-head"><span class="sec-no mono">'+String(no).padStart(2,"0")+'</span>'+
     '<span class="sec-title">'+title+'</span><span class="sec-line"></span></div>'+body+'</section>';
 }
 function tripHTML(){
@@ -254,12 +254,19 @@ function tripHTML(){
       '<div class="fact"><div class="k">✈ 航班</div><div class="v">'+esc(T.flight.airline)+'<small>'+esc(T.flight.out.replace(/^Day \d+　/,""))+'<br>'+esc(T.flight.back.replace(/^Day \d+　/,""))+'</small></div></div>'+
       '<div class="fact"><div class="k">🏨 住宿</div><div class="v">'+esc(T.hotel)+'<small>全程 '+(N-1)+' 晚</small></div></div>'+
       '<div class="fact"><div class="k">📍 內容</div><div class="v">'+T.spots.length+' 個景點 ・ '+T.food.length+' 間美食<small>'+esc(T.cities)+'</small></div></div>'+
-    '</div></section>';
+    '</div>'+
+    '<nav class="jumpbar no-print" aria-label="快速跳到">'+
+      (T.howto?'<a href="#" data-jump="sec-howto">🚇 交通怎麼買</a>':'')+
+      (T.admission?'<a href="#" data-jump="sec-admission">🎫 門票總覽</a>':'')+
+      '<a href="#" data-jump="sec-days">🗓️ 每日行程</a>'+
+      '<a href="#" data-jump="sec-map">🗺️ 地圖</a>'+
+      '<a href="#" data-jump="sec-budget">💰 預算</a>'+
+    '</nav></section>';
 
   var overview='<div class="table-scroll"><table class="otable"><thead><tr><th>日期</th><th>主題與重點</th></tr></thead><tbody>'+
     T.days.map(function(d){
       return '<tr><td class="dcell"><b>'+lbl(dateOf(d.day))+'</b><br><span class="mono" style="font-size:11px;color:var(--muted)">Day '+d.day+'</span></td>'+
-        '<td class="theme"><a href="#day-'+d.day+'">'+d.icon+' '+esc(d.theme)+'</a>'+(d.isNew?'<span class="new">加碼</span>':'')+'</td></tr>';
+        '<td class="theme"><a href="#" data-jump="day-'+d.day+'">'+d.icon+' '+esc(d.theme)+'</a>'+(d.isNew?'<span class="new">加碼</span>':'')+'</td></tr>';
     }).join("")+'</tbody></table></div>';
 
   var tFare=T.transport.some(function(r){return r[3];});
@@ -357,12 +364,12 @@ function tripHTML(){
     '</div><div id="bOut"></div>'+
     '<span class="srcline">'+(b.hotelTotalKRW?'機票為訂票截圖實價，住宿為 Agoda 訂房金額，其餘為可調整的估算值，非實際報價。':'機票為訂票截圖實價，其餘為可調整的估算值，非實際報價。')+'</span></div>';
 
-  var parts=[["行程總覽",overview],["航班・住宿・票券",info]];
-  if(howto)parts.push(["交通怎麼買",howto]);
-  parts.push(["每日行程",rail],["景點介紹",spots]);
-  if(adm)parts.push(["門票總覽",adm]);
-  parts.push(["美食指南",food],["實用旅遊資訊",utils],["路線地圖",mapSec],["預算試算（"+T.pax+" 人）",budget]);
-  return '<div class="wrap" id="book">'+cover+parts.map(function(p,i){return sec(i+1,p[0],p[1]);}).join("")+'</div>';
+  var parts=[["行程總覽",overview,"sec-overview"],["航班・住宿・票券",info,"sec-info"]];
+  if(howto)parts.push(["交通怎麼買",howto,"sec-howto"]);
+  parts.push(["每日行程",rail,"sec-days"],["景點介紹",spots,"sec-spots"]);
+  if(adm)parts.push(["門票總覽",adm,"sec-admission"]);
+  parts.push(["美食指南",food,"sec-food"],["實用旅遊資訊",utils,"sec-utils"],["路線地圖",mapSec,"sec-map"],["預算試算（"+T.pax+" 人）",budget,"sec-budget"]);
+  return '<div class="wrap" id="book">'+cover+parts.map(function(p,i){return sec(i+1,p[0],p[1],p[2]);}).join("")+'</div>';
 }
 function calcBudget(){
   var g=function(id){var e=$(id);return e?(+e.value||0):0;};
@@ -452,7 +459,9 @@ function tvRender(){
   body.innerHTML='<div class="tv-day">'+d.icon+' '+esc(d.theme)+'</div>'+
     '<div class="tv-sub">Day '+d.day+' ・ '+lbl(dateOf(d.day))+(d.day===td?' ・ 今天':'')+'</div>'+
     '<div class="tv-quick"><a href="'+gmap(T.hotel,T.region)+'" target="_blank" rel="noopener">🏨 導航回飯店</a>'+
-      '<a class="alt" href="'+gmap("機場",T.region)+'" target="_blank" rel="noopener">✈️ 機場</a></div>'+
+      '<a class="alt" href="'+gmap("機場",T.region)+'" target="_blank" rel="noopener">✈️ 機場</a>'+
+      (T.howto?'<a class="alt" href="#" data-jump="sec-howto">🚇 交通怎麼買</a>':'')+
+      (T.admission?'<a class="alt" href="#" data-jump="sec-admission">🎫 門票總覽</a>':'')+'</div>'+
     (d.tips||[]).map(function(t){return '<div class="tv-tip '+t.type+'"><b>'+(t.type==="warn"?"⚠️ ":"💡 ")+esc(t.title)+'</b>　'+esc(t.text)+'</div>';}).join("")+
     d.items.map(function(i){
       var s=spotByText(i[1]);
@@ -556,6 +565,12 @@ function route(){
   renderWall(false);
 }
 window.addEventListener("hashchange",route);
+document.addEventListener("click",function(e){
+  var a=e.target.closest&&e.target.closest("[data-jump]");if(!a)return;
+  e.preventDefault();tvClose();
+  var el=document.getElementById(a.getAttribute("data-jump"));
+  if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
+});
 $("tvClose").onclick=tvClose;
 document.addEventListener("keydown",function(e){if(e.key==="Escape")tvClose();});
 route();
