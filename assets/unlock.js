@@ -52,7 +52,7 @@ function boot(trips){
   window.TRIPS=trips;
   app.innerHTML="";
   var s=document.createElement("script");
-  s.src="assets/app.js?v=20261228";
+  s.src="assets/app.js?v=20261228b";
   document.body.appendChild(s);
 }
 function tryUnlock(pw,remember,quiet){

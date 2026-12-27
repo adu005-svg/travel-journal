@@ -237,6 +237,26 @@ function sec(no,title,body,id){
   return '<section class="section"'+(id?' id="'+id+'"':'')+'><div class="sec-head"><span class="sec-no mono">'+String(no).padStart(2,"0")+'</span>'+
     '<span class="sec-title">'+title+'</span><span class="sec-line"></span></div>'+body+'</section>';
 }
+/* 每日行程文字裡的景點、餐廳 → 連到下方卡片 */
+function linkTargets(){
+  if(T._lt)return T._lt;
+  var c=[];
+  function add(list,pre){list.forEach(function(x,i){
+    [x.name.replace(/（.*?）/g,"").trim()].concat(x.alias||[]).forEach(function(k){if(k&&k.length>=2)c.push({k:k,id:pre+i});});});}
+  add(T.spots,"spot-");add(T.food,"food-");
+  c.sort(function(a,b){return b.k.length-a.k.length;});
+  return (T._lt=c);
+}
+function linkify(t){
+  var c=linkTargets(),out="",buf="",i=0;
+  while(i<t.length){
+    var hit=null;
+    for(var j=0;j<c.length;j++){if(t.substr(i,c[j].k.length)===c[j].k){hit=c[j];break;}}
+    if(hit){out+=esc(buf)+'<a class="jl" href="#" data-jump="'+hit.id+'">'+esc(hit.k)+'</a>';buf="";i+=hit.k.length;}
+    else{buf+=t.charAt(i);i++;}
+  }
+  return out+esc(buf);
+}
 function tripHTML(){
   var N=T.days.length;
   function irow(k,v){return '<div class="irow"><span class="ik">'+k+'</span><span class="iv">'+v+'</span></div>';}
@@ -298,7 +318,7 @@ function tripHTML(){
       '<div><div class="dt">'+lbl(dateOf(d.day))+(td===d.day?' ・ 今天':'')+'</div>'+
       '<div class="th">'+d.icon+' '+esc(d.theme)+(d.isNew?'<span class="new">加碼</span>':'')+'</div></div></div>'+
       '<div class="day-body">'+d.items.map(function(i){
-        return '<div class="stop"><div class="t">'+esc(i[0])+(i[2]?' <span class="new">新增</span>':'')+'</div><div class="x">'+esc(i[1])+'</div></div>';
+        return '<div class="stop"><div class="t">'+esc(i[0])+(i[2]?' <span class="new">新增</span>':'')+'</div><div class="x">'+linkify(i[1])+'</div></div>';
       }).join("")+'</div>'+
       (d.tips||[]).map(function(t){
         return '<div class="tip '+t.type+'"><span class="ti">'+(t.type==="warn"?"⚠️":"💡")+' '+esc(t.title)+'</span><span>'+esc(t.text)+'</span></div>';
@@ -307,7 +327,7 @@ function tripHTML(){
 
   var spots='<div class="spots">'+T.spots.map(function(s,i){
     var c=dc(s.day);
-    return '<div class="spot" data-spot="'+i+'"><h3><span class="spot-no" style="background:'+c+'">'+(i+1)+'</span>'+
+    return '<div class="spot" id="spot-'+i+'" data-spot="'+i+'"><h3><span class="spot-no" style="background:'+c+'">'+(i+1)+'</span>'+
       esc(s.name)+(s.isNew?'<span class="new">新增</span>':'')+'</h3>'+
       '<div class="tagrow"><span class="area">'+esc(s.area)+'</span>'+
       '<span class="daytag" style="background:'+c+'">Day '+s.day+'</span><span class="hrs">'+esc(s.hrs)+'</span></div>'+
@@ -318,8 +338,8 @@ function tripHTML(){
 
   function st(n){var s="";for(var i=0;i<5;i++)s+=i<n?"★":"☆";return s;}
   var food='<div class="table-scroll"><table class="otable"><thead><tr><th>料理</th><th>地區</th><th>推薦</th><th>哪天</th></tr></thead><tbody>'+
-    T.food.map(function(f){
-      return '<tr><td style="font-weight:700">'+esc(f.name)+(f.isNew?'<span class="new">新增</span>':'')+
+    T.food.map(function(f,fi){
+      return '<tr id="food-'+fi+'"><td style="font-weight:700">'+esc(f.name)+(f.isNew?'<span class="new">新增</span>':'')+
         '<br><a class="navlink no-print" href="'+gmap(f.name,T.region)+'" target="_blank" rel="noopener">地圖 →</a></td>'+
         '<td>'+esc(f.area)+'</td><td><span class="stars">'+st(f.rate)+'</span> <span style="color:var(--ink-soft)">'+esc(f.note)+'</span>'+
         '<span class="srcline">資料：尚無查核紀錄</span></td>'+
@@ -465,7 +485,7 @@ function tvRender(){
     (d.tips||[]).map(function(t){return '<div class="tv-tip '+t.type+'"><b>'+(t.type==="warn"?"⚠️ ":"💡 ")+esc(t.title)+'</b>　'+esc(t.text)+'</div>';}).join("")+
     d.items.map(function(i){
       var s=spotByText(i[1]);
-      return '<div class="tv-stop" style="--dc:'+c+'"><div class="tt">'+esc(i[0])+'</div><div class="tx">'+esc(i[1])+
+      return '<div class="tv-stop" style="--dc:'+c+'"><div class="tt">'+esc(i[0])+'</div><div class="tx">'+linkify(i[1])+
         (s?'<br><a href="'+gmap(s.name,T.region)+'" target="_blank" rel="noopener">🧭 導航到 '+esc(s.name.replace(/（.*/,""))+'</a>':'')+
         '</div></div>';}).join("");
   tabs.querySelectorAll(".mtab").forEach(function(b){
@@ -569,7 +589,10 @@ document.addEventListener("click",function(e){
   var a=e.target.closest&&e.target.closest("[data-jump]");if(!a)return;
   e.preventDefault();tvClose();
   var el=document.getElementById(a.getAttribute("data-jump"));
-  if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
+  if(!el)return;
+  var id=el.id||"",small=/^(spot|food)-/.test(id);
+  el.scrollIntoView({behavior:"smooth",block:small?"center":"start"});
+  if(small){el.classList.add("hot");setTimeout(function(){el.classList.remove("hot");},1800);}
 });
 $("tvClose").onclick=tvClose;
 document.addEventListener("keydown",function(e){if(e.key==="Escape")tvClose();});
