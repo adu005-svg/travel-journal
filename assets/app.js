@@ -262,19 +262,25 @@ function tripHTML(){
         '<td class="theme"><a href="#day-'+d.day+'">'+d.icon+' '+esc(d.theme)+'</a>'+(d.isNew?'<span class="new">加碼</span>':'')+'</td></tr>';
     }).join("")+'</tbody></table></div>';
 
+  var tFare=T.transport.some(function(r){return r[3];});
   var info='<div class="infogrid">'+
     '<div class="infocard"><h3>✈️ 航班</h3>'+irow("航空",esc(T.flight.airline))+irow("去程",esc(T.flight.out))+
       irow("回程",esc(T.flight.back))+irow("票價",'<span class="rate">'+esc(T.flight.price)+'</span>')+
       '<span class="srcline">資料：'+esc(T.flight.src||"尚無查核紀錄")+'</span></div>'+
     '<div class="infocard"><h3>🏨 住宿</h3>'+irow("飯店","<b>"+esc(T.hotel)+"</b>")+irow("晚數","全程 "+(N-1)+" 晚")+
-      irow("人數",T.pax+" 人（請確認房型容納人數，或訂兩間）")+
-      '<span class="srcline">資料：尚無查核紀錄</span></div>'+
+      (T.hotelCost?
+        irow("房型",esc(T.hotelCost.room||""))+
+        irow("費用",'<span class="rate">'+esc(T.hotelCost.price||"")+'</span>'+(T.hotelCost.breakdown?'<br><small>'+esc(T.hotelCost.breakdown)+'</small>':''))+
+        (T.hotelCost.charge?irow("扣款",esc(T.hotelCost.charge)):"")+
+        '<span class="srcline">資料：'+esc(T.hotelCost.src||"尚無查核紀錄")+'</span></div>'
+      :irow("人數",T.pax+" 人（請確認房型容納人數，或訂兩間）")+
+      '<span class="srcline">資料：尚無查核紀錄</span></div>')+
     '<div class="infocard"><h3>🎫 票券</h3>'+T.tickets.map(function(r){return irow(r[0],esc(r[1]));}).join("")+
-      '<span class="srcline">資料：尚無查核紀錄，出發前以官網為準</span></div>'+
+      '<span class="srcline">資料：'+esc(T.ticketsSrc||"尚無查核紀錄，出發前以官網為準")+'</span></div>'+
     '<div class="infocard"><h3>🚇 交通</h3><div class="table-scroll"><table class="otable">'+
-      '<thead><tr><th>路段</th><th>交通</th><th>備註</th></tr></thead><tbody>'+
-      T.transport.map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td></tr>';}).join("")+
-      '</tbody></table></div><span class="srcline">資料：尚無查核紀錄，時間為一般狀況估計</span></div>'+
+      '<thead><tr><th>路段</th><th>交通</th><th>備註</th>'+(tFare?'<th>費用・付款</th>':'')+'</tr></thead><tbody>'+
+      T.transport.map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td>'+(tFare?'<td>'+esc(r[3]||"")+'</td>':'')+'</tr>';}).join("")+
+      '</tbody></table></div><span class="srcline">資料：'+esc(T.transportSrc||"尚無查核紀錄，時間為一般狀況估計")+'</span></div>'+
     '</div>';
 
   var td=todayDayNo();
@@ -317,6 +323,18 @@ function tripHTML(){
     return '<div class="ucard"><h3>'+esc(u[0])+'</h3><ul class="ulist">'+
       u[1].map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul></div>';}).join("")+'</div>';
 
+  var howto=T.howto?'<div class="ucols">'+T.howto.map(function(u){
+    return '<div class="ucard"><h3>'+esc(u.title)+'</h3><ul class="ulist">'+
+      u.items.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul></div>';}).join("")+'</div>'+
+    (T.howtoSrc?'<span class="srcline">資料：'+esc(T.howtoSrc)+'</span>':''):'';
+  var adm=T.admission?'<div class="table-scroll"><table class="otable"><thead><tr><th>哪天</th><th>地點</th><th>門票</th><th>怎麼買・要不要預約</th></tr></thead><tbody>'+
+    T.admission.map(function(a){
+      return '<tr><td class="mono" style="font-size:12px;white-space:nowrap">Day '+a.day+'</td>'+
+        '<td style="font-weight:700">'+esc(a.name)+(a.pass?'<br><span class="new">Busan Pass '+esc(a.pass)+'</span>':'')+'</td>'+
+        '<td>'+esc(a.fee)+'</td><td>'+esc(a.buy)+(a.src?'<span class="srcline">資料：'+esc(a.src)+'</span>':'')+'</td></tr>';
+    }).join("")+'</tbody></table></div>'+
+    (T.admissionNote?'<span class="srcline">'+esc(T.admissionNote)+'</span>':''):'';
+
   var used=[];T.spots.forEach(function(s){if(used.indexOf(s.day)<0)used.push(s.day);});used.sort(function(a,b){return a-b;});
   var mapSec='<div class="detailmap" id="map" role="region" aria-label="路線地圖"></div>'+
     '<div class="mapnote">⚠️ 底圖載入不到（可能離線，或被網路環境阻擋）；標記與日期篩選仍可正常使用，也可用下方選單換一個來源。</div>'+
@@ -329,24 +347,28 @@ function tripHTML(){
 
   var b=T.budget||{};
   var budget='<div class="calc"><div class="calc-grid">'+
-    '<div><label for="bHotel">住宿 每晚總價 NT$ <small>（所有房間合計）</small></label><input id="bHotel" type="number" min="0" step="100" value="'+(b.hotelPerNight||0)+'"></div>'+
+    (b.hotelTotalKRW?
+      '<div><label for="bHotel">住宿 全程總價 ₩ <small>（實際訂房，依匯率換算）</small></label><input id="bHotel" type="number" min="0" step="1000" value="'+b.hotelTotalKRW+'"></div>':
+      '<div><label for="bHotel">住宿 每晚總價 NT$ <small>（所有房間合計）</small></label><input id="bHotel" type="number" min="0" step="100" value="'+(b.hotelPerNight||0)+'"></div>')+
     '<div><label for="bFx">匯率 1 NT$ = ？韓元 <small>（出發前更新）</small></label><input id="bFx" type="number" min="1" step="0.1" value="'+(b.fx||45)+'"></div>'+
     '<div><label for="bFood">餐飲 每人每日 ₩</label><input id="bFood" type="number" min="0" step="5000" value="'+(b.foodPerDay||0)+'"></div>'+
     '<div><label for="bTix">門票體驗 每人合計 ₩</label><input id="bTix" type="number" min="0" step="10000" value="'+(b.ticketsPer||0)+'"></div>'+
     '<div><label for="bTrans">交通 每人合計 ₩</label><input id="bTrans" type="number" min="0" step="10000" value="'+(b.transPer||0)+'"></div>'+
     '</div><div id="bOut"></div>'+
-    '<span class="srcline">機票為訂票截圖實價，其餘為可調整的估算值，非實際報價。</span></div>';
+    '<span class="srcline">'+(b.hotelTotalKRW?'機票為訂票截圖實價，住宿為 Agoda 訂房金額，其餘為可調整的估算值，非實際報價。':'機票為訂票截圖實價，其餘為可調整的估算值，非實際報價。')+'</span></div>';
 
-  return '<div class="wrap" id="book">'+cover+
-    sec(1,"行程總覽",overview)+sec(2,"航班・住宿・票券",info)+sec(3,"每日行程",rail)+
-    sec(4,"景點介紹",spots)+sec(5,"美食指南",food)+sec(6,"實用旅遊資訊",utils)+
-    sec(7,"路線地圖",mapSec)+sec(8,"預算試算（"+T.pax+" 人）",budget)+'</div>';
+  var parts=[["行程總覽",overview],["航班・住宿・票券",info]];
+  if(howto)parts.push(["交通怎麼買",howto]);
+  parts.push(["每日行程",rail],["景點介紹",spots]);
+  if(adm)parts.push(["門票總覽",adm]);
+  parts.push(["美食指南",food],["實用旅遊資訊",utils],["路線地圖",mapSec],["預算試算（"+T.pax+" 人）",budget]);
+  return '<div class="wrap" id="book">'+cover+parts.map(function(p,i){return sec(i+1,p[0],p[1]);}).join("")+'</div>';
 }
 function calcBudget(){
   var g=function(id){var e=$(id);return e?(+e.value||0):0;};
   var fx=g("bFx")||45,P=T.pax,N=T.days.length;
   var flight=(T.flight&&T.flight.priceTotal)||0;
-  var hotel=g("bHotel")*(N-1),food=g("bFood")*P*N/fx,tix=g("bTix")*P/fx,tr=g("bTrans")*P/fx;
+  var hotel=(T.budget&&T.budget.hotelTotalKRW)?g("bHotel")/fx:g("bHotel")*(N-1),food=g("bFood")*P*N/fx,tix=g("bTix")*P/fx,tr=g("bTrans")*P/fx;
   var total=flight+hotel+food+tix+tr;
   var f=function(n){return "NT$"+Math.round(n).toLocaleString("en-US");};
   var row=function(a,v){return '<div class="brow"><span>'+a+'</span><span class="c">'+v+'</span></div>';};
