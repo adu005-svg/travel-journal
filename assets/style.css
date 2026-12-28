@@ -309,3 +309,6 @@ a.jl{color:inherit;text-decoration:underline;text-decoration-color:var(--red);te
 a.jl:hover{color:var(--red)}
 .otable tr.hot td{background:var(--red-soft);transition:background .3s}
 .otable tr{scroll-margin-top:80px}
+.bloglink{display:block;margin:10px 0 2px;padding:10px 12px;border-radius:10px;background:var(--paper);border:1px solid var(--line);font-size:13.5px;font-weight:700;color:var(--ink);text-decoration:none;line-height:1.45}
+.bloglink small{display:block;font-weight:400;font-size:11.5px;color:var(--muted);margin-top:2px}
+.bloglink:hover{border-color:var(--red)}

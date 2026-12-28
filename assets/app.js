@@ -332,6 +332,7 @@ function tripHTML(){
       '<div class="tagrow"><span class="area">'+esc(s.area)+'</span>'+
       '<span class="daytag" style="background:'+c+'">Day '+s.day+'</span><span class="hrs">'+esc(s.hrs)+'</span></div>'+
       '<div class="desc">'+esc(s.desc)+'</div>'+
+      (s.blog?'<a class="bloglink" href="'+esc(s.blog.url)+'" target="_blank" rel="noopener">📖 看遊記：'+esc(s.blog.title)+'<small>'+esc(s.blog.site||"")+' ↗</small></a>':'')+
       '<a class="navlink no-print" href="'+gmap(s.name,T.region)+'" target="_blank" rel="noopener">在 Google 地圖開啟 →</a>'+
       '<span class="srcline">資料：尚無查核紀錄，營業時間出發前再確認</span></div>';
   }).join("")+'</div>';
@@ -486,7 +487,8 @@ function tvRender(){
     d.items.map(function(i){
       var s=spotByText(i[1]);
       return '<div class="tv-stop" style="--dc:'+c+'"><div class="tt">'+esc(i[0])+'</div><div class="tx">'+linkify(i[1])+
-        (s?'<br><a href="'+gmap(s.name,T.region)+'" target="_blank" rel="noopener">🧭 導航到 '+esc(s.name.replace(/（.*/,""))+'</a>':'')+
+        (s?'<br><a href="'+gmap(s.name,T.region)+'" target="_blank" rel="noopener">🧭 導航到 '+esc(s.name.replace(/（.*/,""))+'</a>'+
+          (s.blog?'　<a href="'+esc(s.blog.url)+'" target="_blank" rel="noopener">📖 遊記</a>':''):'')+
         '</div></div>';}).join("");
   tabs.querySelectorAll(".mtab").forEach(function(b){
     b.addEventListener("click",function(){tvDay=+this.getAttribute("data-d");tvRender();
