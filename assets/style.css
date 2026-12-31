@@ -192,6 +192,8 @@ a{color:inherit}
 .daytag{font-size:11.5px;font-weight:700;color:#fff;padding:2px 9px;border-radius:6px;font-family:"Space Grotesk",sans-serif}
 .spot .hrs{font-size:12.5px;color:var(--muted)}
 .spot .desc{font-size:14px;color:var(--ink-soft);line-height:1.7;margin-top:6px}
+.farea{min-width:5.5em}
+.otable a.nbtn{white-space:normal}
 .stars{color:var(--peach);white-space:nowrap}
 .ucols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:760px){.ucols{grid-template-columns:1fr}}
@@ -335,6 +337,8 @@ a.nbtn.naver{background:var(--green);border-color:var(--green);color:#fff}
   padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
 .drv.on{display:flex}
 .drv-top{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;color:var(--muted)}
+.drv-top span{flex:1;min-width:0;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.drv-top .btn{flex:none}
 .drv-main{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:26px;padding:20px 0;word-break:keep-all;overflow-wrap:anywhere;
   font-family:system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;-webkit-user-select:text;user-select:text}
 .drv-main::before,.drv-main::after{content:"";margin:auto}

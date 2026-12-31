@@ -13,7 +13,8 @@ function safeUrl(u){u=String(u==null?"":u).trim();return /^https?:\/\//i.test(u)
 function bare(n){return String(n==null?"":n).replace(/（.*?）|\(.*?\)/g,"").trim();}
 
 /* ---------- 導航 ----------
-   地點格式：{name, ko, addr, ll}，除了 name 都是選填；沒有的欄位就退回較簡單的按鈕。 */
+   地點格式：{name, ko, addr, ll, llOk}，除了 name 都是選填；沒有的欄位就退回較簡單的按鈕。
+   llOk:true＝座標核對過。沒核對的座標可能差一段路，所以有韓文名時寧可讓 Naver 用名稱搜尋。 */
 var IS_ANDROID=/Android/i.test(navigator.userAgent);
 var NAVER_IOS="https://apps.apple.com/app/id311867728";
 var NAVER_ANDROID="https://play.google.com/store/apps/details?id=com.nhn.android.nmap";
@@ -21,12 +22,15 @@ function hasLL(p){
   return !!p&&Array.isArray(p.ll)&&p.ll.length===2&&p.ll.every(function(n){return typeof n==="number"&&isFinite(n);});
 }
 function isKR(){return !!T&&String(T.countryCode||"").toUpperCase()==="KR";}
+/* route＝直接導航、search＝用韓文名搜尋、rough＝用沒核對過的座標導航 */
+function naverKind(p){return hasLL(p)&&p.llOk===true?"route":p.ko?"search":hasLL(p)?"rough":"";}
+var NAVER_LABEL={route:"Naver 導航",search:"Naver 搜尋",rough:"Naver 導航（約略位置）"};
 function naverUrl(p){
+  var kind=naverKind(p);if(!kind)return "";
   var app="appname="+encodeURIComponent(location.origin+location.pathname),path;
-  if(hasLL(p))path="route/public?dlat="+encodeURIComponent(p.ll[0])+"&dlng="+encodeURIComponent(p.ll[1])+
+  if(kind!=="search")path="route/public?dlat="+encodeURIComponent(p.ll[0])+"&dlng="+encodeURIComponent(p.ll[1])+
     "&dname="+encodeURIComponent(p.ko||p.name||"")+"&"+app;
-  else if(p.ko)path="search?query="+encodeURIComponent(p.ko)+"&"+app;
-  else return "";
+  else path="search?query="+encodeURIComponent(p.ko)+"&"+app;
   return IS_ANDROID?"intent://"+path+"#Intent;scheme=nmap;action=android.intent.action.VIEW;"+
     "category=android.intent.category.BROWSABLE;package=com.nhn.android.nmap;end":"nmap://"+path;
 }
@@ -34,7 +38,7 @@ function placeMap(p){return p.ko?gmap(p.ko,""):gmap(p.name,T.region);}
 function navBtns(p,extra){
   var nv=isKR()?naverUrl(p):"";
   return '<div class="navs no-print">'+
-    (nv?'<a class="nbtn naver" data-naver href="'+esc(nv)+'">'+(hasLL(p)?"Naver 導航":"Naver 搜尋")+'</a>':'')+
+    (nv?'<a class="nbtn naver" data-naver href="'+esc(nv)+'">'+NAVER_LABEL[naverKind(p)]+'</a>':'')+
     '<a class="nbtn" href="'+esc(placeMap(p))+'" target="_blank" rel="noopener">Google 地圖</a>'+
     (p.ko||p.addr?'<button type="button" class="nbtn" data-driver="'+
       esc(JSON.stringify({name:p.name||"",ko:p.ko||"",addr:p.addr||""}))+'">🚕 給司機看</button>':'')+(extra||"")+
@@ -42,7 +46,7 @@ function navBtns(p,extra){
 }
 function withName(p,name){
   p=p&&typeof p==="object"?p:{};
-  return {name:p.name||name,ko:p.ko,addr:p.addr,ll:p.ll};
+  return {name:p.name||name,ko:p.ko,addr:p.addr,ll:p.ll,llOk:p.llOk};
 }
 
 /* 點了 Naver 之後頁面一直沒被切走，多半是沒安裝；只提示，不自動跳到商店。
@@ -574,7 +578,7 @@ function tripHTML(){
       '<div class="tagrow"><span class="area">'+esc(s.area)+'</span>'+
       '<span class="daytag" style="background:'+c+'">Day '+s.day+'</span><span class="hrs">'+esc(s.hrs)+'</span></div>'+
       '<div class="desc">'+esc(s.desc)+'</div>'+
-      (s.blog?'<a class="bloglink" href="'+esc(s.blog.url)+'" target="_blank" rel="noopener">📖 看遊記：'+esc(s.blog.title)+'<small>'+esc(s.blog.site||"")+' ↗</small></a>':'')+
+      (s.blog&&safeUrl(s.blog.url)?'<a class="bloglink" href="'+esc(safeUrl(s.blog.url))+'" target="_blank" rel="noopener">📖 看遊記：'+esc(s.blog.title)+'<small>'+esc(s.blog.site||"")+' ↗</small></a>':'')+
       navBtns(s)+
       '<span class="srcline">資料：尚無查核紀錄，營業時間出發前再確認</span></div>';
   }).join("")+'</div>';
@@ -584,7 +588,7 @@ function tripHTML(){
     T.food.map(function(f,fi){
       return '<tr id="food-'+fi+'"><td style="font-weight:700">'+esc(f.name)+(f.isNew?'<span class="new">新增</span>':'')+
         navBtns(f)+'</td>'+
-        '<td>'+esc(f.area)+'</td><td><span class="stars">'+st(f.rate)+'</span> <span style="color:var(--ink-soft)">'+esc(f.note)+'</span>'+
+        '<td class="farea">'+esc(f.area)+'</td><td><span class="stars">'+st(f.rate)+'</span> <span style="color:var(--ink-soft)">'+esc(f.note)+'</span>'+
         '<span class="srcline">資料：尚無查核紀錄</span></td>'+
         '<td class="mono" style="font-size:12px;white-space:nowrap">Day '+f.day+'</td></tr>';
     }).join("")+'</tbody></table></div>';
@@ -763,14 +767,29 @@ function toast(msg){
   var el=$("toast");el.textContent=msg;el.classList.add("on");
   clearTimeout(el._t);el._t=setTimeout(function(){el.classList.remove("on");},2600);
 }
+/* html2pdf 將近 1 MB，按下載才載入；service worker 已預先存好，離線也拿得到 */
+function loadPdfLib(){
+  if(window.html2pdf)return Promise.resolve();
+  return new Promise(function(ok,no){
+    var s=document.createElement("script");
+    s.src="assets/vendor/html2pdf/html2pdf.bundle.min.js";
+    s.onload=ok;s.onerror=function(){s.remove();no(new Error("load"));};
+    document.body.appendChild(s);
+  });
+}
 function downloadBook(btn){
-  var node=$("book");
-  if(!node||!window.html2pdf){window.print();return;}
   btn.disabled=true;btn.textContent="製作中…";
+  loadPdfLib().then(function(){makeBook(btn);},function(){
+    btn.disabled=false;btn.textContent="⬇ 下載旅遊書";toast("無法產生 PDF，改用「列印／PDF」");});
+}
+function makeBook(btn){
+  var node=$("book");
+  if(!node){btn.disabled=false;return;}
   var name=(T.title||"旅遊書").replace(/\s+/g,"")+"_"+startVal()+".pdf";
   var opt={margin:[10,10,12,10],filename:name,
     image:{type:"jpeg",quality:.95},
-    html2canvas:{scale:2,useCORS:true,backgroundColor:"#ece7dc",ignoreElements:function(el){
+    /* 不固定捲動位置的話，頁面捲動過再下載，前幾頁會空白、後面被截掉 */
+    html2canvas:{scale:2,scrollX:0,scrollY:0,useCORS:true,backgroundColor:"#ece7dc",ignoreElements:function(el){
       return el.classList&&(el.classList.contains("no-print")||el.classList.contains("detailmap")||
         el.classList.contains("maplegend")||el.classList.contains("mapfoot")||el.classList.contains("mapnote"));}},
     jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},

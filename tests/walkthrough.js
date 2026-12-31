@@ -12,17 +12,17 @@ const NOW=new Date("2030-03-01T10:00:00+09:00");
 const common={pax:2,tags:["測試"],highlight:"假資料",cities:"測試市",flight:{airline:"測試航空",out:"Day 1　10:00 A → 13:00 B",back:"Day 2　14:00 B → 16:00 A",price:"—"},
   tickets:[],transport:[],utils:[["通用",["測試"]]],budget:{hotelPerNight:1000,fx:40}};
 const SEOUL=Object.assign({},common,{slug:"seoul-test",country:"韓國",countryCode:"KR",region:"首爾",title:"首爾測試",start:"2030-03-11",end:"2030-03-12",
-  hotel:"測試飯店",hotelPlace:{name:"測試飯店",ko:"테스트호텔",addr:"서울특별시 테스트구 가짜로 1",ll:[37.56,126.98]},
-  airportPlace:{name:"測試機場",ko:"테스트공항",ll:[37.46,126.44]},alerts:{holiday:["2030-03-12","2030-03-13","測試連假"]},
+  hotel:"測試飯店",hotelPlace:{name:"測試飯店",ko:"테스트호텔",addr:"서울특별시 테스트구 가짜로 1",ll:[37.56,126.98],llOk:true},
+  airportPlace:{name:"測試機場",ko:"테스트공항",ll:[37.46,126.44],llOk:true},alerts:{holiday:["2030-03-12","2030-03-13","測試連假"]},
   spots:[
-    {name:"漁港市場（本館）",area:"甲區",day:1,hrs:"全天",desc:"測試",ll:[37.57,126.97],ko:"테스트 어항&시장",addr:"서울특별시 테스트구 어항로 2"},
-    {name:"只有韓文名公園",area:"乙區",day:2,hrs:"全天",desc:"測試",ko:"테스트공원"},
+    {name:"漁港市場（本館）",area:"甲區",day:1,hrs:"全天",desc:"測試",ll:[37.57,126.97],ko:"테스트 어항&시장",llOk:true,blog:{title:"壞連結",url:"javascript:alert(1)"},addr:"서울특별시 테스트구 어항로 2"},
+    {name:"只有韓文名公園",area:"乙區",day:2,hrs:"全天",desc:"測試",ko:"테스트공원",ll:[37.55,126.95],blog:{title:"好連結",url:"https://example.com/blog"}},
     {name:"什麼都沒有塔",area:"乙區",day:2,hrs:"全天",desc:"測試"}],
-  food:[{name:"藍鯨咖啡（二店）",alias:["Blue Whale"],area:"甲區",day:1,rate:4,note:"測試",ll:[37.58,126.96],ko:"파란고래커피"},
+  food:[{name:"藍鯨咖啡（二店）",alias:["Blue Whale"],area:"甲區",day:1,rate:4,note:"測試",ll:[37.58,126.96],ko:"파란고래커피",llOk:true},
     {name:"藍鯨",area:"甲區",day:1,rate:3,note:"測試"}],
   days:[{day:1,icon:"🎈",theme:"第一天",tips:[{type:"info",title:"提醒",text:"舊的提醒文字"}],items:[
       ["09:00","早餐：藍鯨咖啡（漁港市場旁）"],["10:00","到 Blue Whale 外帶，再走去漁港市場"],["11:00","只有韓文名公園散步"],["12:00","什麼都沒有塔"],
-      ["13:00","漁港市場集合搭車",false,{name:"專車站牌",ko:"전세버스 정류장",ll:[37.5,127]}],["14:00","自由活動"]]},
+      ["13:00","漁港市場集合搭車",false,{name:"專車站牌",ko:"전세버스 정류장",ll:[37.5,127],llOk:true}],["14:00","自由活動"]]},
     {day:2,icon:"🎈",theme:"第二天",items:[["09:00","搭車去車站"]]}],
   prep:[{id:"a",title:"固定期限的事",due:"2030-03-05",opens:"2030-02-20",url:"https://example.com/a"},{id:"b",title:"逾期的事",daysBefore:12,note:"備註"},
     {id:"c",title:"還不能辦的事",daysBefore:1,opens:"2030-03-08",url:"javascript:alert(1)"},{id:"d",title:"沒期限的事"}]});
@@ -47,7 +47,7 @@ async function decFile(text,pw){
 }
 
 /* ---------- 伺服器：掛在子路徑，可切換斷線、變慢、換資料檔、換 sw 版本 ---------- */
-const S={down:false,delay:0,enc:"",ver:null,hits:[]};
+const S={noCacheOff:false,down:false,delay:0,enc:"",ver:null,hits:[]};
 const MIME={".html":"text/html",".js":"text/javascript",".css":"text/css",".png":"image/png",".webmanifest":"application/manifest+json"};
 const server=http.createServer((q,r)=>{
   if(S.down){q.socket.destroy();return;}
@@ -60,12 +60,24 @@ const server=http.createServer((q,r)=>{
     else if(full.startsWith(ROOT+path.sep)&&fs.existsSync(full)&&fs.statSync(full).isFile())body=fs.readFileSync(full);
     else{r.writeHead(404);r.end();return;}
     if(f==="sw.js"&&S.ver)body=String(body).replace(/var V="[^"]+"/,'var V="'+S.ver+'"');
+    if(f==="sw.js"&&S.noCacheOff)body=String(body).replace(/cache:"no-cache",/,"");
     /* 和 GitHub Pages 一樣給 10 分鐘快取，才測得到「新的加密檔會不會被瀏覽器快取擋住」 */
     r.writeHead(200,{"content-type":MIME[path.extname(f)]||"application/octet-stream","cache-control":"max-age=600"});r.end(body);
   };
   S.delay?setTimeout(go,S.delay):go();
 });
 
+/* PDF 每頁是一張 JPEG：取出來算深色像素的比例，空白頁會接近 0 */
+async function inks(p,file){
+  const s=fs.readFileSync(file).toString("latin1"),out=[],re=/\/Subtype \/Image[\s\S]*?\/Length (\d+)[\s\S]*?stream\r?\n/g;let m;
+  while((m=re.exec(s))){
+    const u="data:image/jpeg;base64,"+Buffer.from(s.substr(re.lastIndex,+m[1]),"latin1").toString("base64");
+    out.push(await p.evaluate(async u=>{const i=new Image();i.src=u;await i.decode();const c=document.createElement("canvas");c.width=i.width;c.height=i.height;
+      const x=c.getContext("2d");x.drawImage(i,0,0);const d=x.getImageData(0,0,c.width,c.height).data;let k=0;for(let j=0;j<d.length;j+=4)if(d[j]+d[j+1]+d[j+2]<380)k++;return k/(d.length/4);},u));
+    re.lastIndex+=+m[1];
+  }
+  return out;
+}
 let bad=0,n=0;
 function ok(name,cond,extra){n++;if(!cond)bad++;console.log((cond?"  ok   ":"  FAIL ")+name+(cond||extra===undefined?"":"  → "+JSON.stringify(extra)));}
 const UA={ios:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
@@ -75,11 +87,11 @@ const UA={ios:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKi
   S.enc=await encFile(TRIPS,PW);
   await new Promise(k=>server.listen(0,"127.0.0.1",k));
   const ORIGIN="http://localhost:"+server.address().port,URL0=ORIGIN+BASE;
-  const b=await chromium.launch(),errs=[];
+  /* 外部網址一律解析失敗。不用 route 擋，因為 route 會順便關掉瀏覽器的 HTTP 快取，測不到檔案更新 */
+  const b=await chromium.launch({args:["--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost"]}),errs=[];
   async function ctx(o){
     const c=await b.newContext(Object.assign({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,timezoneId:"Asia/Seoul",locale:"zh-TW",acceptDownloads:true},o));
     await c.clock.setFixedTime(NOW);
-    await c.route(u=>/^http/.test(u.protocol)&&u.origin!==ORIGIN,r=>r.abort());
     return c;
   }
   async function open(c,hash,pw){
@@ -100,7 +112,7 @@ const UA={ios:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKi
   const app="appname="+encodeURIComponent(URL0);
   ok("iOS Naver 連結",stops[0].h[0]==="nmap://route/public?dlat=37.58&dlng=126.96&dname="+encodeURIComponent("파란고래커피")+"&"+app,stops[0].h);
   ok("Google 用韓文名搜尋",stops[0].h[1].endsWith("query="+encodeURIComponent("파란고래커피")),stops[0].h);
-  ok("沒有座標但有韓文名 → Naver 搜尋",stops[2].h[0]==="nmap://search?query="+encodeURIComponent("테스트공원")+"&"+app,stops[2]);
+  ok("座標沒核對、有韓文名 → Naver 搜尋",stops[2].h[0]==="nmap://search?query="+encodeURIComponent("테스트공원")+"&"+app,stops[2]);
   ok("都沒有 → 只留 Google",stops[3].b.join()==="Google 地圖",stops[3]);
   ok("第 4 個元素優先於文字比對",stops[4].to==="🧭 專車站牌"&&stops[4].h[0].includes("dlat=37.5&dlng=127&"),stops[4]);
   ok("比對不到就沒有導航按鈕",stops[5].b.length===0,stops[5]);
@@ -144,7 +156,15 @@ const UA={ios:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKi
   await p.waitForTimeout(900);await p.locator("#map").scrollIntoViewIfNeeded();await p.waitForTimeout(500);await shot(p,"A5-popup");
   await p.evaluate(()=>document.querySelector("#map .leaflet-popup [data-driver]").click());
   ok("地圖彈窗裡的「給司機看」打得開",await p.isVisible("#driver"));await p.keyboard.press("Escape");
-  ok("沒座標的景點不會弄壞地圖",(await p.$$("#map .leaflet-marker-icon")).length===1);
+  ok("沒座標的景點不會弄壞地圖",(await p.$$("#map .leaflet-marker-icon")).length===2);
+  ok("遊記連結只接受 http/https",(await hrefs(p,".bloglink")).join()==="https://example.com/blog");
+  const long="가".repeat(120),longA="A1".repeat(150);
+  await p.evaluate(([k,a])=>{const x=document.querySelector("#spot-0 [data-driver]");x.setAttribute("data-driver",JSON.stringify({name:a,ko:k,addr:a}));x.click();},[long,longA]);
+  ok("給司機看：超長無空格字串不蓋住關閉鈕、不橫向溢出",await p.evaluate(()=>{const b=document.getElementById("drvClose"),r=b.getBoundingClientRect(),m=document.querySelector(".drv-main");
+    return r.left>=0&&r.right<=innerWidth&&r.top>=0&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===b&&m.scrollWidth<=m.clientWidth&&m.getBoundingClientRect().top>=r.bottom;}));
+  await shot(p,"A6-driver-long");await p.click("#drvClose");await p.waitForTimeout(200);
+  ok("美食表「地區」不會一字一行",await p.evaluate(()=>{const e=document.querySelector("#food-0 .farea"),g=document.createRange();g.selectNodeContents(e);e.textContent="測試市場";g.selectNodeContents(e);return g.getClientRects().length===1;}));
+  await p.locator("#sec-food").scrollIntoViewIfNeeded();await shot(p,"A7-food");
 
   console.log("舊資料相容");
   for(const s of ["old-kr","old-jp","live","past"]){
@@ -152,7 +172,7 @@ const UA={ios:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKi
     await p.click("#bTravel");
     const r=await p.evaluate(()=>({q:[...document.querySelectorAll(".tv-quick>a")].map(a=>a.innerText).join(),st:[...document.querySelectorAll(".tv-stop")].map(s=>[...s.querySelectorAll(".nbtn")].map(x=>x.innerText).join())}));
     await p.click("#tvClose");
-    if(s==="old-kr")ok("old-kr：飯店機場維持單一按鈕，沒座標只有 Google",r.q==="🏨 導航回飯店,✈️ 機場"&&r.st[0]==="Naver 導航,Google 地圖"&&r.st[1]==="Google 地圖",r);
+    if(s==="old-kr")ok("old-kr：飯店機場維持單一按鈕，座標沒核對標約略位置，沒座標只有 Google",r.q==="🏨 導航回飯店,✈️ 機場"&&r.st[0]==="Naver 導航（約略位置）,Google 地圖"&&r.st[1]==="Google 地圖",r);
     if(s==="old-jp")ok("非韓國不出現 Naver",r.st.join("|")==="Google 地圖,🚕 給司機看|Google 地圖",r);
     const cd=await p.isVisible(".countdown"),prep=await p.isVisible("#sec-prep");
     if(s==="live")ok("旅行中不顯示倒數",!cd&&prep);
@@ -202,9 +222,16 @@ const UA={ios:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKi
   await p.setViewportSize({width:1280,height:800});
   ok("桌機維持五個按鈕一列",(await p.$$eval("#barbtns .btn",l=>l.filter(x=>x.offsetHeight).map(x=>x.innerText).join()))==="← 集錦牆,手機旅行模式,分享,列印／PDF,⬇ 下載旅遊書"&&(await barH())<=64);
   await shot(p,"D3-desktop");await p.setViewportSize({width:390,height:844});
+  ok("html2pdf 還沒按下載前不載入",await p.evaluate(()=>!window.html2pdf&&!performance.getEntriesByType("resource").some(e=>/html2pdf/.test(e.name))));
   await p.click("#bMore");
   const [pdf]=await Promise.all([p.waitForEvent("download",{timeout:90000}),p.click("#bBook")]);
   await pdf.saveAs(path.join(SHOTS,"book.pdf"));ok("旅遊書 PDF 產得出來（本地 html2pdf）",fs.statSync(path.join(SHOTS,"book.pdf")).size>20000);
+  const ink1=await inks(p,path.join(SHOTS,"book.pdf"));
+  await p.evaluate(()=>scrollTo({top:document.documentElement.scrollHeight,behavior:"instant"}));
+  if(!(await p.isVisible("#bBook")))await p.click("#bMore");
+  const y=await p.evaluate(()=>scrollY),[pdf2]=await Promise.all([p.waitForEvent("download",{timeout:90000}),p.click("#bBook")]);
+  await pdf2.saveAs(path.join(SHOTS,"book-scrolled.pdf"));const ink2=await inks(p,path.join(SHOTS,"book-scrolled.pdf"));
+  ok("捲到頁尾後下載，每頁都有內容、和沒捲動時一樣",y>1000&&ink2.length>=4&&ink2.length===ink1.length&&ink2.every((v,i)=>v>0.003&&Math.abs(v-ink1[i])<0.003),{y,ink1,ink2});
   await c.close();
 
   console.log("A 導航（Android）");
@@ -223,7 +250,7 @@ const UA={ios:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKi
   await p.locator(".offline").scrollIntoViewIfNeeded();await shot(p,"B1-offline-help");
   const swVer=fs.readFileSync(path.join(ROOT,"sw.js"),"utf8").match(/var V="([^"]+)"/)[1];
   const vs=["index.html","assets/unlock.js"].map(f=>fs.readFileSync(path.join(ROOT,f),"utf8").match(/\?v=[\w]+/g)).flat();
-  ok("版本號全部一致",vs.length>=7&&vs.every(x=>x==="?v="+swVer),vs);
+  ok("版本號全部一致",vs.length===6&&vs.every(x=>x==="?v="+swVer),vs);
   ok("外殼不再依賴 CDN",!/cdnjs|jsdelivr|unpkg/.test(fs.readFileSync(path.join(ROOT,"index.html"),"utf8")));
   const mf=JSON.parse(fs.readFileSync(path.join(ROOT,"manifest.webmanifest"),"utf8"));
   ok("manifest：standalone、相對路徑、圖示存在",mf.display==="standalone"&&mf.start_url==="./"&&mf.icons.every(i=>fs.existsSync(path.join(ROOT,i.src))));
@@ -233,14 +260,17 @@ const UA={ios:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKi
   ok("離線重新整理：記住密碼者直接看到行程",(await p.innerText(".cover h1"))==="首爾測試");
   ok("離線時底圖立刻退回，標記還在",await p.evaluate(()=>document.getElementById("map").classList.contains("fallback")&&!!document.querySelector("#map .leaflet-marker-icon")));
   await p.click("#bTravel");ok("離線旅行模式可用",(await p.$$(".tv-stop")).length===6);await shot(p,"B2-offline-travel");
+  await p.click("#tvClose");await p.click("#bMore");
+  const [od]=await Promise.all([p.waitForEvent("download",{timeout:90000}),p.click("#bBook")]);ok("離線也能下載旅遊書",fs.statSync(await od.path()).size>20000);
   await p.evaluate(()=>localStorage.removeItem("tj.pw.v1"));await p.reload();await p.fill("#pw",PW);await p.uncheck("#remember");await p.click("#go");await p.waitForSelector(".cover");
   ok("離線且沒記住密碼：輸入密碼仍能解鎖",true);
   await p.goto(URL0+"index.html?x=1#/");await p.waitForSelector("#pw");ok("離線時帶查詢字串的網址也打得開",true);
   S.down=false;await c.setOffline(false);
 
+  const oldEnc=S.enc;
   const T2=JSON.parse(JSON.stringify(TRIPS));T2[0].title="首爾測試新版";S.enc=await encFile(T2,PW);
   await p.goto(URL0+"#/trip/seoul-test");await p.reload();await p.fill("#pw",PW);await p.click("#go");await p.waitForSelector(".cover");
-  ok("只換加密檔、不改 sw.js，連線時就看到新內容",(await p.innerText(".cover h1"))==="首爾測試新版");
+  ok("只換加密檔、不改 sw.js，同一分頁重新整理就看到新內容",(await p.innerText(".cover h1"))==="首爾測試新版");
   S.down=true;await c.setOffline(true);await p.reload();await p.waitForSelector(".cover");
   ok("新內容也存進離線版",(await p.innerText(".cover h1"))==="首爾測試新版");S.down=false;await c.setOffline(false);
 
@@ -254,14 +284,27 @@ const UA={ios:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKi
   ok("改版後清掉自己的舊快取，不動同網域其他專案的",await p.evaluate(()=>caches.has("other-project-cache")));
   ok("沒有快取地圖圖磚",await p.evaluate(async()=>{for(const k of await caches.keys())for(const r of await (await caches.open(k)).keys())if(/tile|arcgis/.test(r.url))return false;return true;}));
   S.ver=null;await c.close();
+  /* 反向驗證：同樣的步驟，把 sw.js 的 no-cache 拿掉就應該看到舊內容，證明上面那條真的測得到 */
+  const newEnc=S.enc;
+  async function afterSwap(off){
+    S.noCacheOff=off;S.enc=oldEnc;
+    const c=await ctx();let p=await open(c,"#/trip/seoul-test");
+    await p.waitForFunction(()=>document.querySelector("[data-off]").textContent.includes("已可離線使用"),null,{timeout:20000});
+    await p.close();p=await c.newPage();await p.goto(URL0+"#/trip/seoul-test");await p.waitForSelector(".cover");
+    S.enc=newEnc;await p.close();p=await c.newPage();await p.goto(URL0+"#/trip/seoul-test");await p.waitForSelector(".cover");
+    const t=await p.innerText(".cover h1");await c.close();S.noCacheOff=false;return t;
+  }
+  const on=await afterSwap(false),off=await afterSwap(true);
+  ok("伺服器給 10 分鐘快取，換加密檔仍立刻更新",on==="首爾測試新版",on);
+  ok("拿掉 no-cache 就會卡在舊內容（反向驗證）",off==="首爾測試",off);
 
   console.log("E 設定密碼工具");
   S.enc=await encFile(TRIPS,PW);c=await ctx();p=await c.newPage();p.on("pageerror",e=>errs.push(e.message));
   const reqs=[];p.on("request",r=>{if(!/^(file|blob|data):/.test(r.url()))reqs.push(r.url());});
   await p.goto("file://"+path.join(ROOT,"tools/set-password.html"));
-  const pack={v:1,slug:"seoul-test",set:{title:"首爾更新後",sub:"新副標"},
-    places:[{list:"spots",match:"漁港市場",set:{addr:"新地址"}},{list:"food",match:"藍鯨",set:{ko:"고래"}},{list:"spots",match:"不存在的地方",set:{ko:"x"}}],
-    itemNav:[{day:2,match:"車站",nav:{name:"測試車站",ko:"테스트역",ll:[37.55,126.97]}},{day:9,match:"車站",nav:{name:"x"}}],
+  const pack={v:1,plcaes:[],slug:"seoul-test",set:{title:"首爾更新後",sub:"新副標"},
+    places:[{list:"spots",match:"漁港市場",set:{addr:"新地址",ll:[37.1,127.1]}},{list:"food",match:"藍鯨",set:{ko:"고래",ll:[37.2,127.2],llOk:true}},{list:"spots",match:"不存在的地方",set:{ko:"x"}}],
+    itemNav:[{day:2,match:"車站",nav:{name:"測試車站",ko:"테스트역",ll:[37.55,126.97],llOk:true}},{day:9,match:"車站",nav:{name:"x"}}],
     replace:[{path:"tips",day:1,find:"舊的",with:"$& 新的"},{path:"items",find:"自由活動",with:"休息"},{path:"alerts",find:"測試連假",with:"新連假"},{path:"tips",find:"沒有這句",with:"x"}]};
   const file=(name,text)=>({name,mimeType:"text/plain",buffer:Buffer.from(text)});
   const run=async()=>{const [d]=await Promise.all([p.waitForEvent("download"),p.click("#go")]);await p.waitForSelector("#after:not([hidden])");return fs.readFileSync(await d.path(),"utf8");};
@@ -272,9 +315,10 @@ const UA={ios:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKi
   ok("密碼錯會說明",(await p.innerText("#msg")).includes("目前的密碼不對"));
   await p.fill("#oldpw",PW);const enc1=await run(),out=await decFile(enc1,PW),o=out[0];
   const rep=await p.innerText("#report");
-  ok("沿用同一密碼解得開；套用 8 項、找不到 3 項",/已套用 8 項/.test(rep)&&/略過 3 項/.test(rep)&&/不存在的地方/.test(rep)&&/沒有這句/.test(rep),rep);
+  ok("沿用同一密碼解得開；套用 8 項、略過 4 項（含不認得的欄位）",/已套用 8 項/.test(rep)&&/略過 4 項/.test(rep)&&/不認得的欄位「plcaes」/.test(rep)&&/不存在的地方/.test(rep)&&/沒有這句/.test(rep),rep);
   ok("set",o.title==="首爾更新後"&&o.sub==="新副標");
   ok("places：去括號比對、完全相同優先",o.spots[0].addr==="新地址"&&o.spots[0].ko===SEOUL.spots[0].ko&&o.food[1].ko==="고래"&&o.food[0].ko==="파란고래커피");
+  ok("llOk 可由更新包設定；只換座標時舊的 llOk 會拿掉",o.food[1].llOk===true&&!("llOk" in o.spots[0])&&o.spots[0].ll[0]===37.1);
   ok("itemNav 放在第 4 個元素",o.days[1].items[0][3].ko==="테스트역"&&!o.days[1].items[0][2]);
   ok("replace：純文字取代",o.days[0].tips[0].text==="$& 新的提醒文字"&&o.days[0].items[5][1]==="休息"&&o.alerts.holiday[2]==="新連假");
   ok("其他行程沒被動到",JSON.stringify(out.slice(1))===JSON.stringify(TRIPS.slice(1)));

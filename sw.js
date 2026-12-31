@@ -20,12 +20,19 @@ function key(url){
   return (u.origin+u.pathname).replace(/\/index\.html$/,"/");
 }
 
+/* 伺服器給的是「可以用 10 分鐘」；瀏覽器分頁的記憶體快取會照這個直接沿用舊檔，連 service worker 都不問，
+   所以交出去和存起來的回應都改標 no-cache */
+function noStale(r){
+  var h=new Headers(r.headers);h.set("cache-control","no-cache");
+  return new Response(r.body,{status:r.status,statusText:r.statusText,headers:h});
+}
+
 self.addEventListener("install",function(e){
   e.waitUntil(caches.open(SHELL).then(function(c){
     return Promise.all(FILES.map(function(f){
       return fetch(new URL(f,SCOPE).href+"?v="+V,{cache:"reload"}).then(function(r){
         if(!r.ok)throw new Error(f+" "+r.status);
-        return c.put(key(f),r);
+        return c.put(key(f),noStale(r));
       });
     }));
   }).then(function(){return self.skipWaiting();}));
@@ -47,6 +54,7 @@ function networkFirst(e){
   var net=fetch(e.request.url,{cache:"no-cache",credentials:"same-origin"}).then(function(r){
     if(r.redirected&&e.request.mode==="navigate")return Response.redirect(r.url);
     if(!r.ok||r.redirected)return r;
+    r=noStale(r);
     var copy=r.clone();
     return caches.open(SHELL).then(function(c){
       /* 不等寫入完成才回應；存不進去也不影響這次瀏覽 */

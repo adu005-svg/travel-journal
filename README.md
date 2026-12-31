@@ -60,12 +60,17 @@ travel-journal/
 
 | 欄位 | 格式 | 用途 |
 |---|---|---|
-| `spots[]`、`food[]` 的 `ko`、`addr`、`ll` | 韓文名、韓文地址、`[緯度, 經度]` | 導航按鈕、「給司機看」 |
-| `hotelPlace`、`airportPlace` | `{name, ko, addr, ll}` | 旅行模式的飯店、機場按鈕 |
-| `days[].items` 的第 4 個元素 | `["時間","內容",false,{name, ko, addr, ll}]` | 指定這一站導航去哪裡，優先於從文字猜測 |
+| `spots[]`、`food[]` 的 `ko`、`addr`、`ll`、`llOk` | 韓文名、韓文地址、`[緯度, 經度]`、座標核對過才填 `true` | 導航按鈕、「給司機看」 |
+| `hotelPlace`、`airportPlace` | `{name, ko, addr, ll, llOk}` | 旅行模式的飯店、機場按鈕 |
+| `days[].items` 的第 4 個元素 | `["時間","內容",false,{name, ko, addr, ll, llOk}]` | 指定這一站導航去哪裡，優先於從文字猜測 |
 | `prep` | `[{id, title, daysBefore 或 due, opens, note, url}]` | 出發準備清單 |
 
-- `countryCode` 是 `KR` 時：有 `ll` 顯示「Naver 導航」；只有 `ko` 顯示「Naver 搜尋」；都沒有就只有「Google 地圖」。其他國家只有 Google 地圖。
+- `countryCode` 是 `KR` 時，Naver 按鈕依序判斷（其他國家只有 Google 地圖）：
+  1. 有 `ll` 而且 `llOk: true` →「Naver 導航」，直接導航到座標
+  2. 有 `ko` →「Naver 搜尋」，用韓文名搜尋
+  3. 有 `ll` →「Naver 導航（約略位置）」
+  4. 都沒有 → 只有「Google 地圖」
+- `llOk` 請在地圖上確認座標真的是那個地點（最好是入口）才填，不然會直接導航到錯的地方。
 - 有 `ko` 或 `addr` 就會有「給司機看」。
 - 沒指定第 4 個元素時，會用內容文字裡**最早出現**的景點或餐廳（含 `alias`）當目的地。
 - `prep` 的 `due`、`opens` 是 `YYYY-MM-DD`；`daysBefore` 是出發前幾天，會跟著頁面上的出發日變動。`note`、`url`、`opens` 選填。`id` 不要重複，改掉 `id` 等於換一個新項目，原本的勾選會不見。
@@ -87,7 +92,7 @@ prep:[
 {
   "v": 1,
   "slug": "seoul-test",
-  "set": { "hotelPlace": { "name": "測試飯店", "ko": "테스트호텔", "ll": [37.56, 126.98] } },
+  "set": { "hotelPlace": { "name": "測試飯店", "ko": "테스트호텔", "ll": [37.56, 126.98], "llOk": true } },
   "places": [{ "list": "spots", "match": "漁港市場", "set": { "ko": "테스트시장" } }],
   "itemNav": [{ "day": 2, "match": "車站", "nav": { "name": "測試車站", "ll": [37.55, 126.97] } }],
   "replace": [{ "path": "tips", "day": 1, "find": "舊文字", "with": "新文字" }]
@@ -95,8 +100,9 @@ prep:[
 ```
 
 - `set`：整個欄位換掉。
-- `places`：`list` 是 `spots` 或 `food`；`match` 要和名稱完全相同，或去掉括號後相同。去掉括號後對到多個不同地點時不會套用，請寫完整名稱。
+- `places`：`list` 是 `spots` 或 `food`；`match` 要和名稱完全相同，或去掉括號後相同。去掉括號後對到多個不同地點時不會套用，請寫完整名稱。換了 `ll` 但沒寫 `llOk` 時，原本的 `llOk` 會拿掉。
 - `itemNav`：那一天內容包含 `match` 的每一站都會套用。
+- 最外層有不認得的欄位時會列在「略過」。
 - `replace`：`path` 是 `tips`、`items` 或 `alerts`；`day` 選填，不寫就是每一天；純文字比對，出現幾次就換幾次。
 
 ---
