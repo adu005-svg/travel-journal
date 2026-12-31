@@ -5,14 +5,20 @@
 ```
 travel-journal/
 ├─ index.html              # 外殼
+├─ sw.js                   # 離線快取
+├─ manifest.webmanifest    # 加到主畫面用的名稱與圖示
 ├─ assets/
 │  ├─ style.css
 │  ├─ unlock.js            # 密碼鎖：解開後才載入 app.js
-│  └─ app.js               # 集錦牆 + 行程頁 + 地圖 + 旅行模式 + 旅遊書
+│  ├─ app.js               # 集錦牆 + 行程頁 + 地圖 + 旅行模式 + 出發準備 + 旅遊書
+│  ├─ icons/               # 主畫面圖示
+│  └─ vendor/              # Leaflet 1.9.4、html2pdf.js 0.10.2（含授權檔，不經 CDN）
 ├─ data/
 │  └─ trips.enc.js         # ★ 加密後的行程資料（上傳的就是這個）
 ├─ tools/
 │  └─ set-password.html    # 在自己電腦上開，用來產生 trips.enc.js
+├─ tests/
+│  └─ walkthrough.js       # 自動走查（自編假資料）
 ├─ private/
 │  └─ trips.js             # ★ 沒加密的原始資料，只留在本機，不會上傳
 ├─ robots.txt              # 擋搜尋引擎
@@ -43,7 +49,77 @@ travel-journal/
 | 景點（含地圖標記） | `spots[]`，`ll` 是 `[緯度, 經度]` |
 | 美食表 | `food[]`，`rate` 是 1–5 顆星 |
 | 預算預設值 | `budget` |
+| 導航、給司機看、出發準備 | 見下面「選填欄位」 |
 | 新增一趟旅程 | 複製整個 `{ ... }` 區塊，改 `slug` 與內容 |
+
+沒有 `private/trips.js` 也能改：在 `tools/set-password.html` 選「現有的 trips.enc.js」，輸入目前的密碼，再加上更新包（見下面）。
+
+### 選填欄位
+
+都可以不填，沒填時該功能會退回較簡單的樣子。
+
+| 欄位 | 格式 | 用途 |
+|---|---|---|
+| `spots[]`、`food[]` 的 `ko`、`addr`、`ll` | 韓文名、韓文地址、`[緯度, 經度]` | 導航按鈕、「給司機看」 |
+| `hotelPlace`、`airportPlace` | `{name, ko, addr, ll}` | 旅行模式的飯店、機場按鈕 |
+| `days[].items` 的第 4 個元素 | `["時間","內容",false,{name, ko, addr, ll}]` | 指定這一站導航去哪裡，優先於從文字猜測 |
+| `prep` | `[{id, title, daysBefore 或 due, opens, note, url}]` | 出發準備清單 |
+
+- `countryCode` 是 `KR` 時：有 `ll` 顯示「Naver 導航」；只有 `ko` 顯示「Naver 搜尋」；都沒有就只有「Google 地圖」。其他國家只有 Google 地圖。
+- 有 `ko` 或 `addr` 就會有「給司機看」。
+- 沒指定第 4 個元素時，會用內容文字裡**最早出現**的景點或餐廳（含 `alias`）當目的地。
+- `prep` 的 `due`、`opens` 是 `YYYY-MM-DD`；`daysBefore` 是出發前幾天，會跟著頁面上的出發日變動。`note`、`url`、`opens` 選填。`id` 不要重複，改掉 `id` 等於換一個新項目，原本的勾選會不見。
+- 沒有 `prep`（或是空清單）時顯示程式內建的通用項目。行程結束後不顯示這一節。
+
+```js
+prep:[
+  {id:"insurance", title:"買旅平險", daysBefore:3},
+  {id:"ticket", title:"預約門票", due:"2030-03-05", opens:"2030-02-20", url:"https://example.com/"}
+]
+```
+
+### 更新包
+
+一個 JSON 檔，在 `tools/set-password.html` 套用後再加密。畫面會列出套用了哪些、哪些找不到（找不到的會略過）。
+**更新包裡是沒加密的行程內容，用完就刪，不要放進 repo。**
+
+```json
+{
+  "v": 1,
+  "slug": "seoul-test",
+  "set": { "hotelPlace": { "name": "測試飯店", "ko": "테스트호텔", "ll": [37.56, 126.98] } },
+  "places": [{ "list": "spots", "match": "漁港市場", "set": { "ko": "테스트시장" } }],
+  "itemNav": [{ "day": 2, "match": "車站", "nav": { "name": "測試車站", "ll": [37.55, 126.97] } }],
+  "replace": [{ "path": "tips", "day": 1, "find": "舊文字", "with": "新文字" }]
+}
+```
+
+- `set`：整個欄位換掉。
+- `places`：`list` 是 `spots` 或 `food`；`match` 要和名稱完全相同，或去掉括號後相同。去掉括號後對到多個不同地點時不會套用，請寫完整名稱。
+- `itemNav`：那一天內容包含 `match` 的每一站都會套用。
+- `replace`：`path` 是 `tips`、`items` 或 `alerts`；`day` 選填，不寫就是每一天；純文字比對，出現幾次就換幾次。
+
+---
+
+## 離線使用
+
+解鎖後畫面會顯示「離線版準備中…」，變成「已可離線使用」就可以了。
+
+1. iPhone 用 Safari 打開網站 →「分享」→「加入主畫面」。
+2. 從主畫面圖示打開，**再輸入一次密碼**（和 Safari 不共用資料），勾「記住這台裝置」。
+3. 出發前開飛航模式試一次。
+
+有網路時一律先抓最新版，大約 4 秒沒回應才用手機裡存的。地圖底圖不會存，離線時只看得到標記。
+
+**改網站程式時**（`assets/`、`index.html`），把 `sw.js` 的 `V`、`index.html` 和 `assets/unlock.js` 裡的 `?v=` 換成同一個新值。只換 `data/trips.enc.js` 不必改。
+
+## 測試
+
+```
+NODE_PATH=$(npm root -g) node tests/walkthrough.js
+```
+
+需要全域安裝的 Playwright（含 Chromium）。用自編的假行程走過導航、離線、出發準備、頂欄和密碼工具，不會讀真正的行程檔。截圖存在 `/tmp/tj/shots`，可用環境變數 `SHOTS` 改位置。這個 repo 是公開的，測試資料不可以放真實行程。
 
 ---
 
@@ -70,5 +146,5 @@ travel-journal/
 ## 其他
 
 - **下載旅遊書**：html2pdf.js 在瀏覽器端產生 PDF，不會送到伺服器。
-- **手機旅行模式**：全螢幕單日檢視，自動跳到今天，每個點可開 Google 地圖導航。
-- **記住這台裝置**：解鎖後密碼存在瀏覽器的 localStorage，同一台裝置下次免輸入。換裝置或清掉瀏覽器資料就要重打。
+- **手機旅行模式**：全螢幕單日檢視，自動跳到今天，每個點可開 Naver 地圖（韓國）或 Google 地圖導航。
+- **記住這台裝置**：解鎖後密碼存在瀏覽器的 localStorage，同一台裝置下次免輸入。換裝置或清掉瀏覽器資料就要重打。出發準備的勾選也存在 localStorage，不會跨裝置同步。

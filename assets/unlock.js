@@ -52,7 +52,8 @@ function boot(trips){
   window.TRIPS=trips;
   app.innerHTML="";
   var s=document.createElement("script");
-  s.src="assets/app.js?v=20261228c";
+  s.src="assets/app.js?v=20261231a";
+  s.onerror=function(){lockUI();say("程式載入失敗，請連上網路後重新整理。");};
   document.body.appendChild(s);
 }
 function tryUnlock(pw,remember,quiet){
@@ -69,6 +70,8 @@ function tryUnlock(pw,remember,quiet){
   });
 }
 
+/* 離線快取；file:// 或不支援的瀏覽器會略過 */
+if("serviceWorker" in navigator&&/^http/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(function(){});
 lockUI();
 var saved=null;try{saved=localStorage.getItem(STORE);}catch(e){}
 if(saved)tryUnlock(saved,true,true);

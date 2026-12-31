@@ -192,8 +192,6 @@ a{color:inherit}
 .daytag{font-size:11.5px;font-weight:700;color:#fff;padding:2px 9px;border-radius:6px;font-family:"Space Grotesk",sans-serif}
 .spot .hrs{font-size:12.5px;color:var(--muted)}
 .spot .desc{font-size:14px;color:var(--ink-soft);line-height:1.7;margin-top:6px}
-.navlink{display:inline-block;margin-top:10px;font-size:12.5px;font-weight:700;color:var(--navy);text-decoration:none}
-.navlink:hover{text-decoration:underline}
 .stars{color:var(--peach);white-space:nowrap}
 .ucols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:760px){.ucols{grid-template-columns:1fr}}
@@ -256,11 +254,13 @@ a{color:inherit}
 .tv-stop{display:flex;gap:12px;padding:14px;background:var(--paper-2);border:1px solid var(--line);border-radius:13px;margin-bottom:10px}
 .tv-stop .tt{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:13px;color:var(--dc,var(--green));flex:0 0 52px;padding-top:2px}
 .tv-stop .tx{flex:1;font-size:15px;line-height:1.55}
-.tv-stop a{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:700;color:var(--navy);text-decoration:none;
-  border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+.tv-to{margin-top:8px;font-size:13px;font-weight:700;color:var(--navy)}
+.tv-place{grid-column:1/-1;padding:12px 14px;background:var(--paper-2);border:1px solid var(--line);border-radius:11px}
+.tv-place b{font-size:14px}
+.tv-place small{display:block;font-size:12.5px;color:var(--muted)}
 .tv-quick{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:16px}
-.tv-quick a{display:block;text-align:center;padding:11px 8px;border-radius:11px;background:var(--ink);color:var(--paper);font-size:13px;font-weight:700;text-decoration:none}
-.tv-quick a.alt{background:var(--paper-2);color:var(--ink);border:1px solid var(--line)}
+.tv-quick>a{display:block;text-align:center;padding:11px 8px;border-radius:11px;background:var(--ink);color:var(--paper);font-size:13px;font-weight:700;text-decoration:none}
+.tv-quick>a.alt{background:var(--paper-2);color:var(--ink);border:1px solid var(--line)}
 .tv-tip{padding:12px 14px;border-radius:11px;font-size:13px;margin-bottom:10px}
 .tv-tip.info{background:var(--green-soft);color:#0c5c43}
 .tv-tip.warn{background:var(--red-soft);color:#9a2638}
@@ -274,11 +274,15 @@ a{color:inherit}
 @media print{
   @page{size:A4;margin:14mm}
   body{background:#fff}body::before{display:none}
-  .topbar,.no-print,.detailmap,.wallmap,.maplegend,.mapfoot,.mapnote,.travel,.datebar,.toolbar,.chips,.toast{display:none!important}
-  .day,.spot,.ucard,.infocard,.calc,.tcard{break-inside:avoid}
+  .topbar,.no-print,.detailmap,.wallmap,.maplegend,.mapfoot,.mapnote,.travel,.datebar,.toolbar,.chips,.toast,.drv,.nhint{display:none!important}
+  .prep-item,.day,.spot,.ucard,.infocard,.calc,.tcard{break-inside:avoid}
   .section{padding-top:6mm}
   .sec-title{font-size:20px}
 }
+
+/* 旅遊書 PDF：不印的東西連高度都不能佔，否則分頁位置會算錯、把項目切成兩半 */
+.html2pdf__container .no-print,.html2pdf__container .detailmap,.html2pdf__container .maplegend,
+.html2pdf__container .mapfoot,.html2pdf__container .mapnote{display:none!important}
 
 /* ---------- 密碼鎖 ---------- */
 .lock{display:flex;align-items:center;justify-content:center;padding:70px 20px 90px}
@@ -312,3 +316,74 @@ a.jl:hover{color:var(--red)}
 .bloglink{display:block;margin:10px 0 2px;padding:10px 12px;border-radius:10px;background:var(--paper);border:1px solid var(--line);font-size:13.5px;font-weight:700;color:var(--ink);text-decoration:none;line-height:1.45}
 .bloglink small{display:block;font-weight:400;font-size:11.5px;color:var(--muted);margin-top:2px}
 .bloglink:hover{border-color:var(--red)}
+
+/* ---------- 導航按鈕 ---------- */
+.navs{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+a.nbtn,button.nbtn{display:inline-flex;align-items:center;min-height:38px;padding:6px 12px;border:1px solid var(--line);border-radius:9px;
+  background:var(--paper);color:var(--navy);font-family:inherit;font-size:12.5px;font-weight:700;line-height:1.3;text-decoration:none;white-space:nowrap;cursor:pointer}
+a.nbtn:hover,button.nbtn:hover{border-color:var(--ink);text-decoration:none}
+a.nbtn.naver{background:var(--green);border-color:var(--green);color:#fff}
+.nhint{position:fixed;left:12px;right:12px;bottom:16px;z-index:2600;display:none;align-items:center;gap:12px;max-width:480px;margin:0 auto;
+  padding:12px 14px;border-radius:12px;background:var(--ink);color:var(--paper);font-size:13.5px;box-shadow:var(--shadow)}
+.nhint.on{display:flex}
+.nhint span{flex:1}
+.nhint a{font-weight:700;white-space:nowrap;padding:6px 0}
+.nhint button{background:none;border:none;color:inherit;font-size:15px;padding:6px;cursor:pointer}
+
+/* ---------- 給司機看 ---------- */
+.drv{position:fixed;inset:0;z-index:2500;display:none;flex-direction:column;background:#fff;color:#000;padding:16px;
+  padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.drv.on{display:flex}
+.drv-top{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;color:var(--muted)}
+.drv-main{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:26px;padding:20px 0;word-break:keep-all;overflow-wrap:anywhere;
+  font-family:system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;-webkit-user-select:text;user-select:text}
+.drv-main::before,.drv-main::after{content:"";margin:auto}
+.drv-ko{font-size:clamp(38px,12vw,84px);font-weight:900;line-height:1.2}
+.drv-addr{font-size:clamp(25px,7.4vw,52px);font-weight:700;line-height:1.4}
+.drv-foot .btn{width:100%;justify-content:center;font-size:16px;padding:13px}
+
+/* ---------- 出發準備・倒數 ---------- */
+.countdown{display:inline-block;margin-top:14px;padding:7px 15px;border-radius:999px;background:var(--red);color:#fff;font-size:14.5px;font-weight:700}
+.countdown b{font-family:"Space Grotesk",sans-serif;font-size:19px}
+.tcard .cd{margin-top:11px;padding:9px 12px;border-radius:10px;background:var(--paper);font-size:12.5px;color:var(--ink-soft)}
+.tcard .cd b{display:block;font-size:14px;color:var(--red)}
+.tcard .cd .late{color:var(--red);font-weight:700}
+.prep-sum{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:10px}
+.prep{list-style:none;border:1px solid var(--line);border-radius:14px;background:var(--paper-2);overflow:hidden}
+.prep-item{padding:13px 16px;border-top:1px solid var(--line-soft)}
+.prep-item:first-child{border-top:none}
+.prep-item label{display:flex;gap:11px;align-items:flex-start;cursor:pointer;font-size:15px;font-weight:700}
+.prep-item input{flex:0 0 20px;width:20px;height:20px;margin-top:2px;accent-color:var(--green)}
+.prep-item .pm,.prep-item .pn,.prep-item .pu{margin-left:31px;font-size:13px}
+.prep-item .pm{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:2px;color:var(--muted)}
+.prep-item .pn{margin-top:3px;color:var(--ink-soft)}
+.prep-item .pu{display:inline-block;padding:5px 0;font-weight:700;color:var(--navy);overflow-wrap:anywhere}
+.prep-item .po{color:var(--green);font-weight:700}
+.prep-item.late .pd{color:var(--red);font-weight:700}
+.prep-item.done .pt{color:var(--muted);text-decoration:line-through;font-weight:500}
+
+/* ---------- 離線狀態 ---------- */
+.offline{margin-top:16px;padding:11px 15px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:13.5px}
+.offline summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center;list-style:none}
+.offline summary::-webkit-details-marker{display:none}
+.off-st{font-weight:700;color:var(--muted)}
+.off-st.ready{color:var(--green)}
+.off-st.fail{color:var(--red)}
+.off-more{color:var(--navy);text-decoration:underline;text-underline-offset:3px}
+.offline ol{margin:10px 0 8px 20px}
+.offline li{margin-bottom:5px}
+
+/* ---------- 頂欄「更多」 ---------- */
+.more{display:contents}
+#bMore{display:none}
+@media(max-width:760px){
+  .barbtns{flex-wrap:nowrap}
+  .barbtns .wide{display:none}
+  #bMore{display:inline-flex}
+  .more{display:none;position:absolute;right:20px;top:calc(100% - 4px);flex-direction:column;gap:8px;min-width:170px;padding:12px;
+    background:var(--paper-2);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+  .more.on{display:flex}
+  .more .btn{justify-content:center;font-size:14px;padding:11px 14px}
+  .topbar-in:has(#bMore){flex-wrap:nowrap}
+  .topbar-in:has(#bMore) .brand>span:last-child{display:none}
+}
